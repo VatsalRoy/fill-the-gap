@@ -46,6 +46,19 @@ def infill_ar(model, prefix, suffix, n, device="cpu"):
 def infill_ar_fim(model, prefix, suffix, n, device="cpu"):
     return greedy(model, [PRE] + prefix + [SUF] + suffix + [MID], n, device)
 
+def infill_ar_fim_hybrid(model, prefix, suffix, n, device="cpu"):
+    """
+    AR-FIM with a plain-mode first token. Diagnosis (ftg/diagnose_fim.py, Check 3) showed
+    AR-FIM uses the suffix well for the rest of the gap but almost never gets the FIRST
+    token right in FIM mode (it must look back across the whole suffix to where the prefix
+    ended). So: token 1 from prefix-only mode, tokens 2..n in FIM mode. Same model, same
+    number of forward passes; only the decoding changes. Report it as a separate row.
+    """
+    first, _ = greedy(model, prefix, 1, device)
+    if n == 1:
+        return first, 1
+    rest, _ = greedy(model, [PRE] + prefix + [SUF] + suffix + [MID] + first, n - 1, device)
+    return first + rest, n
 
 @torch.inference_mode()
 def infill_mdlm(model, prefix, suffix, n, steps=None, device="cpu", x_init=None, todo=None):
@@ -92,4 +105,5 @@ def infill_mdlm(model, prefix, suffix, n, steps=None, device="cpu", x_init=None,
     return x[0, a:a + n].tolist(), len(trace["step_entropy"]), trace
 
 
-DECODERS = {"ar": infill_ar, "ar_fim": infill_ar_fim, "mdlm": infill_mdlm}
+DECODERS = {"ar": infill_ar, "ar_fim": infill_ar_fim, "ar_fim_hybrid": infill_ar_fim_hybrid,
+            "mdlm": infill_mdlm}

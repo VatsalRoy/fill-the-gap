@@ -1,0 +1,9 @@
+name,ckpt,bits_per_token,kind,val_windows,mdlm_k
+ar_e004,/kaggle/input/datasets/vatsalroy/fill-the-gap-ckpts/checkpoints/ar/epoch004.pt,4.1989,exact,4000,
+ar_e128,/kaggle/input/datasets/vatsalroy/fill-the-gap-ckpts/checkpoints/ar/epoch128.pt,8.4461,exact,4000,
+ar_fim_e004,/kaggle/input/datasets/vatsalroy/fill-the-gap-ckpts/checkpoints/ar_fim/epoch004.pt,4.1901,exact,4000,
+ar_fim_e128,/kaggle/input/datasets/vatsalroy/fill-the-gap-ckpts/checkpoints/ar_fim/epoch128.pt,7.8503,exact,4000,
+mdlm_e004,/kaggle/input/datasets/vatsalroy/fill-the-gap-ckpts/checkpoints/mdlm/epoch004.pt,6.6555,upper bound (ELBO),4000,16
+mdlm_e128,/kaggle/input/datasets/vatsalroy/fill-the-gap-ckpts/checkpoints/mdlm/epoch128.pt,4.6555,upper bound (ELBO),4000,16
+5gram_kn,-,6.6908,exact,4000,
+5gram_kn,-,6.55,exact,1000,

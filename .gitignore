@@ -11,4 +11,4 @@ data/test_files.jsonl
 # training outputs (weights go to the Hugging Face Hub, not GitHub)
 checkpoints/
 wandb/
-*.pt
+*.pt*.zip

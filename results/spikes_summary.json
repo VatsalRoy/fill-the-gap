@@ -1,0 +1,15 @@
+{
+  "preds": "results/infill/mdlm_e128.jsonl",
+  "w": 4,
+  "judged_tokens": 8392,
+  "p_wrong_spike": 0.939714867617108,
+  "p_wrong_normal": 0.9437426309583965,
+  "ratio": 0.9957321379694396,
+  "ratio_ci": [
+    0.9845103266401662,
+    1.0067166813561115
+  ],
+  "frac_spike": 0.29254051477597715,
+  "share_errors_at_spikes": 0.2916561314791403,
+  "p_wrong_lowconf": 0.9621181262729124
+}

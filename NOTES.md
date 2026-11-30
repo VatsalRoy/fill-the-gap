@@ -111,9 +111,9 @@ tokens. Gradient clipping 1.0 for all. (Full-run lr to be set in Phase 3.)
 - I report bits per token. MDLM's number is always labelled as an upper bound.
 - Compute matched by tokens seen, not FLOPs.
 - Infill set: 600 items (200 line / 200 block / 200 expr) from held-out test repos,
-  ≤3 items per repo, one item per function, functions ≤240 tokens.
-  Comment, docstring, blank and def lines never hidden. Split in token space
-  (whole function tokenized once) to avoid seam tokens. MDLM gets len(middle_ids) masks.
+≤3 items per repo, one item per function, functions ≤240 tokens.
+Comment, docstring, blank and def lines never hidden. Split in token space
+(whole function tokenized once) to avoid seam tokens. MDLM gets len(middle_ids) masks.
 
 ## Open questions / to check
 
@@ -122,6 +122,7 @@ tokens. Gradient clipping 1.0 for all. (Full-run lr to be set in Phase 3.)
 - [ ] Decide checkpoint-selection rule before looking at test results (use val loss only).
 
 ## Results — training curves (seed 0, val = 1,000 windows; MDLM = 4-level bound)
+
 | Model  | Best val bits/token | at epoch | val @ epoch 128 | train−val gap @ 128 |
 |--------|--------------------:|---------:|----------------:|--------------------:|
 | AR     | 4.12                | 4        | 8.25            | 7.8                 |
@@ -129,49 +130,67 @@ tokens. Gradient clipping 1.0 for all. (Full-run lr to be set in Phase 3.)
 | MDLM   | 4.54 (upper bound)  | 128      | 4.54            | 1.1                 |
 
 - H1 direction confirmed, timing not: AR peaked at epoch 4 (predicted 16–64; paper: 64 on prose).
-  MDLM improved monotonically to 128 and was still improving.
+MDLM improved monotonically to 128 and was still improving.
 - Best-vs-best, AR-FIM beats the MDLM bound by 0.43 bits/token (> 0.05 minimum effect).
-  The bound is loose, but unlikely by 0.4 bits. Robust ≠ better on likelihood.
+The bound is loose, but unlikely by 0.4 bits. Robust ≠ better on likelihood.
 - FIM was free: AR-FIM ≈ AR at the best checkpoint, slightly less overfitting.
 - Likely causes of early AR peak: 5M tokens, repetitive code, 14M params, no dropout,
-  constant lr. Ablation planned: AR + dropout 0.1.
+constant lr. Ablation planned: AR + dropout 0.1.
 - Eval checkpoints are coarse (2, 4, 8); true AR minimum is somewhere in 2–8.
 
 ## Finding — why AR-FIM failed at infilling (diagnose_fim.py)
+
 - No bug: on val windows the suffix helps AR-FIM (3.86 → 3.75 bits/token on the same
-  middle tokens); plain AR (control) gets worse in FIM format (3.87 → 3.95).
+middle tokens); plain AR (control) gets worse in FIM format (3.87 → 3.95).
 - Not suffix-copying (0.3%) or degenerate repetition (0.8%).
 - The FIRST gap token is the failure: teacher-forced on the 600 test items, AR-FIM @ e4
-  gets the first token right 2.0% of the time in FIM mode vs 27.0% in plain mode
-  (9.41 vs 5.85 bits), while the REST of the gap is better in FIM mode (3.66 vs 3.78 bits).
+gets the first token right 2.0% of the time in FIM mode vs 27.0% in plain mode
+(9.41 vs 5.85 bits), while the REST of the gap is better in FIM mode (3.66 vs 3.78 bits).
 - Interpretation: with ~10M FIM tokens before overfitting, AR-FIM learned to use the suffix
-  but not the long-range look-back (across the whole suffix) needed to start the middle.
-  Greedy decoding turns one bad first token into a bad infill.
+but not the long-range look-back (across the whole suffix) needed to start the middle.
+Greedy decoding turns one bad first token into a bad infill.
 - MDLM has no such weak point: every position sees both sides at every step.
 - Fix tested: hybrid decoding (first token in plain mode, rest in FIM mode), reported as a
-  separate row. Alternative not yet tried: retrain with SPM ordering (Bavarian et al. 2022),
-  which puts the prefix directly before the middle.
-
+separate row. Alternative not yet tried: retrain with SPM ordering (Bavarian et al. 2022),
+which puts the prefix directly before the middle.
   ## Results — Phase 5 (MDLM e128, 600 gaps, steps = n)
 - H3 (pre-registered): NOT supported. P(wrong | spike) 94.0% vs P(wrong | normal) 94.4%,
-  ratio 1.00x (95% CI 0.98–1.01, item bootstrap). Same at w=6 (1.01x).
+ratio 1.00x (95% CI 0.98–1.01, item bootstrap). Same at w=6 (1.01x).
 - Ceiling effect: at judged steps 94% of tokens are wrong, so the ratio could not exceed
-  1.06x. The 1.5x bar was unreachable for a model this weak. Bar kept as pre-registered.
+1.06x. The 1.5x bar was unreachable for a model this weak. Bar kept as pre-registered.
 - Pattern: confidence-ordered decoding commits easy tokens first (mostly right), then
-  the rest are mostly wrong (Plot 4) -- there is no "normal" baseline for a spike to stand out from.
+the rest are mostly wrong (Plot 4) -- there is no "normal" baseline for a spike to stand out from.
 - H4: NOT supported. EM 8.7% before and after re-masking spike tokens (+22% passes, 1 round;
-  +44%, 2 rounds). Random re-masking did as well (ast 0.710 vs 0.700). Greedy re-decoding
-  mostly reproduces the same tokens: errors are knowledge gaps, not local slips.
++44%, 2 rounds). Random re-masking did as well (ast 0.710 vs 0.700). Greedy re-decoding
+mostly reproduces the same tokens: errors are knowledge gaps, not local slips.
 - Exploratory (after seeing the ceiling; not pre-registered), AUROC for "infill is wrong":
-  token level: spike 0.56, low confidence 0.61, entropy 0.60, committed-late 0.68.
-  gap level: spike share 0.81, mean conf 0.86, MIN conf 0.92, mean entropy 0.87 —
-  BUT gap length alone scores 0.94, and within line / expr gaps min-confidence ≈ length
-  (0.941 vs 0.948; 0.859 vs 0.861). No uncertainty signal adds information beyond length.
+token level: spike 0.56, low confidence 0.61, entropy 0.60, committed-late 0.68.
+gap level: spike share 0.81, mean conf 0.86, MIN conf 0.92, mean entropy 0.87 —
+BUT gap length alone scores 0.94, and within line / expr gaps min-confidence ≈ length
+(0.941 vs 0.948; 0.859 vs 0.861). No uncertainty signal adds information beyond length.
 - Error rate rises with decoding order: 69% in the first tenth of steps → 97% in the last.
-  When a token is committed predicts errors better than any uncertainty measure.
+When a token is committed predicts errors better than any uncertainty measure.
 - Takeaway: at 14M params / 5M tokens, entropy spikes are not a usable hallucination
-  signal; the published effect (large multimodal MDLMs) may need a model that is mostly right.
+signal; the published effect (large multimodal MDLMs) may need a model that is mostly right.
 - Difference from the paper: they studied large multimodal MDLMs where most tokens are
-  right; spikes may only become informative once a model is good enough.
+right; spikes may only become informative once a model is good enough.
 
-  
+## Results — Phase 6 part 1 (paired bootstrap, 600 items, 10k resamples)
+- MDLM e128 vs AR e4: EM +5.0 pts [+3.0, +7.0]; parses +39 pts [+34, +44]; edit +0.095 [+0.076, +0.114].
+- MDLM e128 vs AR-FIM hybrid e4: EM +5.3 [+3.5, +7.2]; parses +44 [+39, +48]; edit +0.103 [+0.085, +0.122].
+- All CIs exclude 0 for every gap type and metric, except block EM (0 for all models).
+- H2 final (seed 0): MDLM > AR (confirmed); MDLM ≈ AR-FIM (WRONG — MDLM clearly better);
+  AR-FIM better on single lines (WRONG — MDLM 13.5% vs 4.0%).
+
+## Results — steps sweep (Plot 3, MDLM e128)
+| steps S | passes/gap | EM    | parses |
+|---------|-----------:|------:|-------:|
+| 1       | 1.0        | 6.3%  | 26%    |
+| 2       | 2.0        | 7.5%  | 36%    |
+| 4       | 3.8        | 8.2%  | 46%    |
+| 8       | 6.9        | 8.7%  | 57%    |
+| n       | 18.7       | 8.7%  | 70%    |
+- One pass beats AR's ~19 passes on EM (6.3% vs 3.7%). S=4 keeps ~95% of EM with 5x fewer passes.
+- Fewer steps hurt syntax far more than EM: tokens committed together can't see each other.
+- Caveat: my AR decoder has no KV cache; with one, AR passes are much cheaper, so
+  "fewer passes" ≠ proportional wall-clock speedup.

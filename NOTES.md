@@ -162,7 +162,16 @@ tokens. Gradient clipping 1.0 for all. (Full-run lr to be set in Phase 3.)
 - H4: NOT supported. EM 8.7% before and after re-masking spike tokens (+22% passes, 1 round;
   +44%, 2 rounds). Random re-masking did as well (ast 0.710 vs 0.700). Greedy re-decoding
   mostly reproduces the same tokens: errors are knowledge gaps, not local slips.
-- Exploratory (after seeing the ceiling): AUROC token-level spike ___ vs confidence ___;
-  gap-level spike ___ vs mean confidence ___.
+- Exploratory (after seeing the ceiling; not pre-registered), AUROC for "infill is wrong":
+  token level: spike 0.56, low confidence 0.61, entropy 0.60, committed-late 0.68.
+  gap level: spike share 0.81, mean conf 0.86, MIN conf 0.92, mean entropy 0.87 —
+  BUT gap length alone scores 0.94, and within line / expr gaps min-confidence ≈ length
+  (0.941 vs 0.948; 0.859 vs 0.861). No uncertainty signal adds information beyond length.
+- Error rate rises with decoding order: 69% in the first tenth of steps → 97% in the last.
+  When a token is committed predicts errors better than any uncertainty measure.
+- Takeaway: at 14M params / 5M tokens, entropy spikes are not a usable hallucination
+  signal; the published effect (large multimodal MDLMs) may need a model that is mostly right.
 - Difference from the paper: they studied large multimodal MDLMs where most tokens are
   right; spikes may only become informative once a model is good enough.
+
+  

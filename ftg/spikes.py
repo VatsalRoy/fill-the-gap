@@ -103,8 +103,14 @@ def analyze(args):
     print(f"  -- control: flag the same {n_flag} tokens by LOWEST CONFIDENCE instead")
     print(f"  P(wrong | low-confidence flag)  : {p_conf:6.1%}")
     verdict = ("H3 supported" if ratio >= 1.5 and lo > 1 else "H3 not supported")
-    better = "spikes beat" if p_s > p_conf else "confidence beats"
-    print(f"  verdict: {verdict} (pre-registered bar: ratio >= 1.5); {better} the confidence baseline")
+    better = ("spike flags catch more errors than" if p_s > p_conf
+              else "spike flags catch fewer errors than")
+    print(f"  verdict: {verdict} (pre-registered bar: ratio >= 1.5); {better} the lowest-confidence control")
+    ceiling = 1 / p_n if p_n else float("inf")
+    if ceiling < 1.5:
+        print(f"  NOTE: with P(wrong | normal) = {p_n:.1%}, the ratio cannot exceed {ceiling:.2f}x,")
+        print(f"        so the 1.5x bar was unreachable on this model (ceiling effect). See 'exploratory'.")
+    exploratory(rows, items, T, args)
 
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
     with open(os.path.join(ROOT, "results/spikes_summary.json"), "w") as f:
@@ -113,6 +119,63 @@ def analyze(args):
                        share_errors_at_spikes=share_err, p_wrong_lowconf=p_conf), f, indent=2)
     plot4(rows, items, T, args)
 
+def auroc(score, label):
+    """P(a random positive scores higher than a random negative); ties count 1/2.
+    0.5 = no better than chance, 1.0 = perfect ranking."""
+    score, label = np.asarray(score, float), np.asarray(label, int)
+    pos, neg = score[label == 1], score[label == 0]
+    if len(pos) == 0 or len(neg) == 0:
+        return float("nan")
+    order = np.argsort(np.concatenate([pos, neg]), kind="mergesort")
+    ranks = np.empty(len(order)); allv = np.concatenate([pos, neg])[order]
+    # average ranks for ties
+    i = 0
+    while i < len(allv):
+        j = i
+        while j + 1 < len(allv) and allv[j + 1] == allv[i]:
+            j += 1
+        ranks[order[i:j + 1]] = (i + j) / 2 + 1
+        i = j + 1
+    return (ranks[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg))
+
+
+def exploratory(rows, items, T, args):
+    """
+    EXPLORATORY (not pre-registered). Ranking quality instead of a ratio, so it has no ceiling.
+      token level : does a signal rank wrong tokens above right ones?  (all gap tokens)
+      gap level   : does a signal rank failed gaps (EM = 0) above solved ones? -- the product
+                    question: "should we warn the user that this infill is probably wrong?"
+    """
+    tok_rows = []                                   # wrong, spike, -conf, entropy, step frac
+    gap_rows = []                                   # failed, spike frac, -mean conf, -min conf, mean ent
+    by_step = {}
+    for r in rows:
+        tr = r["trace"]
+        judged, sp = spike_steps(tr["step_entropy"], args.w)
+        gold = items[r["id"]]["middle_ids"]
+        n = len(gold)
+        for i, (p, g) in enumerate(zip(r["pred_ids"], gold)):
+            t = tr["commit_step"][i]
+            wrong = int(p != g)
+            tok_rows.append((wrong, int(t in sp), -tr["token_conf"][i], tr["token_entropy"][i],
+                             t / max(1, n - 1)))
+            b = min(9, int(10 * t / max(1, n)))
+            by_step.setdefault(b, []).append(wrong)
+        gap_rows.append((1 - r["em"], len(sp) / max(1, len(judged)) if judged else 0.0,
+                         -float(np.mean(tr["token_conf"])), -float(np.min(tr["token_conf"])),
+                         float(np.mean(tr["token_entropy"]))))
+    A, G = np.array(tok_rows), np.array(gap_rows)
+    print(f"\n  -- EXPLORATORY (added after seeing the ceiling effect; not pre-registered)")
+    print(f"  token level, all {len(A)} gap tokens, AUROC for 'token is wrong' (0.5 = chance):")
+    for k, name in [(1, "committed at a spike step"), (2, "low confidence at commit"),
+                    (3, "high entropy at commit"), (4, "committed late (relative step)")]:
+        print(f"     {name:30s} {auroc(A[:, k], A[:, 0]):.3f}")
+    print(f"  gap level, {len(G)} gaps ({int(G[:, 0].sum())} failed), AUROC for 'infill is wrong':")
+    for k, name in [(1, "share of steps that spike"), (2, "low mean confidence"),
+                    (3, "low minimum confidence"), (4, "high mean entropy")]:
+        print(f"     {name:30s} {auroc(G[:, k], G[:, 0]):.3f}")
+    print("  error rate by when the token was committed (tenths of the decode):")
+    print("     " + "  ".join(f"{b / 10:.1f}:{np.mean(by_step[b]):.0%}" for b in sorted(by_step)))
 
 def plot4(rows, items, T, args):
     import matplotlib

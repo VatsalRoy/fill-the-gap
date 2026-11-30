@@ -136,3 +136,33 @@ tokens. Gradient clipping 1.0 for all. (Full-run lr to be set in Phase 3.)
 - Likely causes of early AR peak: 5M tokens, repetitive code, 14M params, no dropout,
   constant lr. Ablation planned: AR + dropout 0.1.
 - Eval checkpoints are coarse (2, 4, 8); true AR minimum is somewhere in 2–8.
+
+## Finding — why AR-FIM failed at infilling (diagnose_fim.py)
+- No bug: on val windows the suffix helps AR-FIM (3.86 → 3.75 bits/token on the same
+  middle tokens); plain AR (control) gets worse in FIM format (3.87 → 3.95).
+- Not suffix-copying (0.3%) or degenerate repetition (0.8%).
+- The FIRST gap token is the failure: teacher-forced on the 600 test items, AR-FIM @ e4
+  gets the first token right 2.0% of the time in FIM mode vs 27.0% in plain mode
+  (9.41 vs 5.85 bits), while the REST of the gap is better in FIM mode (3.66 vs 3.78 bits).
+- Interpretation: with ~10M FIM tokens before overfitting, AR-FIM learned to use the suffix
+  but not the long-range look-back (across the whole suffix) needed to start the middle.
+  Greedy decoding turns one bad first token into a bad infill.
+- MDLM has no such weak point: every position sees both sides at every step.
+- Fix tested: hybrid decoding (first token in plain mode, rest in FIM mode), reported as a
+  separate row. Alternative not yet tried: retrain with SPM ordering (Bavarian et al. 2022),
+  which puts the prefix directly before the middle.
+
+  ## Results — Phase 5 (MDLM e128, 600 gaps, steps = n)
+- H3 (pre-registered): NOT supported. P(wrong | spike) 94.0% vs P(wrong | normal) 94.4%,
+  ratio 1.00x (95% CI 0.98–1.01, item bootstrap). Same at w=6 (1.01x).
+- Ceiling effect: at judged steps 94% of tokens are wrong, so the ratio could not exceed
+  1.06x. The 1.5x bar was unreachable for a model this weak. Bar kept as pre-registered.
+- Pattern: confidence-ordered decoding commits easy tokens first (mostly right), then
+  the rest are mostly wrong (Plot 4) -- there is no "normal" baseline for a spike to stand out from.
+- H4: NOT supported. EM 8.7% before and after re-masking spike tokens (+22% passes, 1 round;
+  +44%, 2 rounds). Random re-masking did as well (ast 0.710 vs 0.700). Greedy re-decoding
+  mostly reproduces the same tokens: errors are knowledge gaps, not local slips.
+- Exploratory (after seeing the ceiling): AUROC token-level spike ___ vs confidence ___;
+  gap-level spike ___ vs mean confidence ___.
+- Difference from the paper: they studied large multimodal MDLMs where most tokens are
+  right; spikes may only become informative once a model is good enough.

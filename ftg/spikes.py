@@ -147,7 +147,8 @@ def exploratory(rows, items, T, args):
                     question: "should we warn the user that this infill is probably wrong?"
     """
     tok_rows = []                                   # wrong, spike, -conf, entropy, step frac
-    gap_rows = []                                   # failed, spike frac, -mean conf, -min conf, mean ent
+    gap_rows = []                       # failed, spike frac, -mean conf, -min conf, mean ent, length
+    gap_types = []
     by_step = {}
     for r in rows:
         tr = r["trace"]
@@ -163,7 +164,8 @@ def exploratory(rows, items, T, args):
             by_step.setdefault(b, []).append(wrong)
         gap_rows.append((1 - r["em"], len(sp) / max(1, len(judged)) if judged else 0.0,
                          -float(np.mean(tr["token_conf"])), -float(np.min(tr["token_conf"])),
-                         float(np.mean(tr["token_entropy"]))))
+                         float(np.mean(tr["token_entropy"])), n))
+        gap_types.append(r["type"])
     A, G = np.array(tok_rows), np.array(gap_rows)
     print(f"\n  -- EXPLORATORY (added after seeing the ceiling effect; not pre-registered)")
     print(f"  token level, all {len(A)} gap tokens, AUROC for 'token is wrong' (0.5 = chance):")
@@ -172,8 +174,20 @@ def exploratory(rows, items, T, args):
         print(f"     {name:30s} {auroc(A[:, k], A[:, 0]):.3f}")
     print(f"  gap level, {len(G)} gaps ({int(G[:, 0].sum())} failed), AUROC for 'infill is wrong':")
     for k, name in [(1, "share of steps that spike"), (2, "low mean confidence"),
-                    (3, "low minimum confidence"), (4, "high mean entropy")]:
+                    (3, "low minimum confidence"), (4, "high mean entropy"),
+                    (5, "gap length only (CONTROL)")]:
         print(f"     {name:30s} {auroc(G[:, k], G[:, 0]):.3f}")
+    # Length confound: longer gaps fail more AND have a lower minimum confidence.
+    # Within one gap type lengths are similar, so these AUROCs are mostly free of it.
+    types = np.array(gap_types)
+    print("  same, WITHIN each gap type (removes most of the length effect):")
+    print(f"     {'type':6s} {'gaps':>5s} {'solved':>7s} {'spikes':>7s} {'min conf':>9s} {'length':>7s}")
+    for t in ["line", "expr", "block"]:
+        Gt = G[types == t]
+        if len(Gt) == 0:
+            continue
+        print(f"     {t:6s} {len(Gt):5d} {int((1 - Gt[:, 0]).sum()):7d} {auroc(Gt[:, 1], Gt[:, 0]):7.3f} "
+              f"{auroc(Gt[:, 3], Gt[:, 0]):9.3f} {auroc(Gt[:, 5], Gt[:, 0]):7.3f}")
     print("  error rate by when the token was committed (tenths of the decode):")
     print("     " + "  ".join(f"{b / 10:.1f}:{np.mean(by_step[b]):.0%}" for b in sorted(by_step)))
 

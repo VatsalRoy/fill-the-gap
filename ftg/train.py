@@ -91,6 +91,7 @@ def main():
     p.add_argument("--warmup", type=int, default=300)
     p.add_argument("--schedule", default="constant", choices=["constant", "cosine"])
     p.add_argument("--wd", type=float, default=0.1)
+    p.add_argument("--dropout", type=float, default=0.0, help="ablation: e.g. 0.1 for AR")
     p.add_argument("--d-model", type=int, default=384)
     p.add_argument("--n-layers", type=int, default=6)
     p.add_argument("--n-heads", type=int, default=6)
@@ -114,7 +115,7 @@ def main():
     args.total_steps = steps_per_epoch * args.epochs
 
     cfg = Config(seq_len=train.shape[1], d_model=args.d_model, n_layers=args.n_layers,
-                 n_heads=args.n_heads, causal=(args.objective != "mdlm"))
+                 n_heads=args.n_heads, dropout=args.dropout, causal=(args.objective != "mdlm"))
     model = Transformer(cfg).to(device)
     decay = [p_ for n, p_ in model.named_parameters() if p_.dim() >= 2]
     no_decay = [p_ for n, p_ in model.named_parameters() if p_.dim() < 2]

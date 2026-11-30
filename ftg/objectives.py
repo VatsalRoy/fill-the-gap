@@ -50,6 +50,30 @@ def fim_inverse(row):
 def ar_fim_loss(model, x, rate=0.5, generator=None):
     return ar_loss(model, fim_transform(x, rate, generator))
 
+def spm_transform(x, rate=0.5, generator=None):
+    """
+    SPM variant of FIM (Bavarian et al. 2022, Sec. 3):  <PRE> <SUF> suffix <MID> prefix middle
+    The middle now comes DIRECTLY after the prefix, so starting the gap needs no long
+    look-back across the suffix (the failure diagnosed in ftg/diagnose_fim.py).
+    Same 3 sentinels, same length T, same rate as fim_transform.
+    """
+    B, T = x.shape
+    out = x.clone()
+    n = T - 3
+    for b in range(B):
+        if torch.rand(1, generator=generator).item() >= rate:
+            continue
+        i, j = sorted(torch.randint(0, n + 1, (2,), generator=generator).tolist())
+        c = x[b, :n]
+        pre, mid, suf = c[:i], c[i:j], c[j:]
+        s = lambda t: torch.tensor([t], dtype=x.dtype, device=x.device)
+        out[b] = torch.cat([s(PRE), s(SUF), suf, s(MID), pre, mid])
+    return out
+
+
+def ar_spm_loss(model, x, rate=0.5, generator=None):
+    return ar_loss(model, spm_transform(x, rate, generator))
+
 
 # ---------------------------------------------------------------- 3. Masked diffusion
 def mdlm_logits(model, xt):
@@ -82,4 +106,4 @@ def mdlm_loss(model, x, eps=1e-3, t=None):
     return per_row.mean()
 
 
-LOSSES = {"ar": ar_loss, "ar_fim": ar_fim_loss, "mdlm": mdlm_loss}
+LOSSES = {"ar": ar_loss, "ar_fim": ar_fim_loss, "ar_spm": ar_spm_loss, "mdlm": mdlm_loss}

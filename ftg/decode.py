@@ -46,6 +46,10 @@ def infill_ar(model, prefix, suffix, n, device="cpu"):
 def infill_ar_fim(model, prefix, suffix, n, device="cpu"):
     return greedy(model, [PRE] + prefix + [SUF] + suffix + [MID], n, device)
 
+def infill_ar_spm(model, prefix, suffix, n, device="cpu"):
+    """SPM layout: <PRE> <SUF> suffix <MID> prefix -> the gap continues the prefix directly."""
+    return greedy(model, [PRE, SUF] + suffix + [MID] + prefix, n, device)
+
 def infill_ar_fim_hybrid(model, prefix, suffix, n, device="cpu"):
     """
     AR-FIM with a plain-mode first token. Diagnosis (ftg/diagnose_fim.py, Check 3) showed
@@ -106,4 +110,4 @@ def infill_mdlm(model, prefix, suffix, n, steps=None, device="cpu", x_init=None,
 
 
 DECODERS = {"ar": infill_ar, "ar_fim": infill_ar_fim, "ar_fim_hybrid": infill_ar_fim_hybrid,
-            "mdlm": infill_mdlm}
+            "ar_spm": infill_ar_spm, "mdlm": infill_mdlm}

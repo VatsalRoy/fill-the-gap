@@ -85,10 +85,11 @@ class Block(nn.Module):
         super().__init__()
         self.n1, self.attn = RMSNorm(cfg.d_model), Attention(cfg)
         self.n2, self.ffn = RMSNorm(cfg.d_model), SwiGLU(cfg)
+        self.drop = nn.Dropout(cfg.dropout)       # residual dropout (GPT-2 style); 0 = off
 
     def forward(self, x, cos, sin):
-        x = x + self.attn(self.n1(x), cos, sin)   # pre-norm + residual
-        return x + self.ffn(self.n2(x))
+        x = x + self.drop(self.attn(self.n1(x), cos, sin))   # pre-norm + residual
+        return x + self.drop(self.ffn(self.n2(x)))
 
 
 class Transformer(nn.Module):

@@ -1,0 +1,6 @@
+# torch is installed separately (CPU build) - see Dockerfile / guide
+fastapi>=0.110
+uvicorn[standard]>=0.29
+tokenizers>=0.15
+pydantic>=2.0
+huggingface_hub>=0.23

@@ -12,3 +12,13 @@ data/test_files.jsonl
 checkpoints/
 wandb/
 *.pt*.zip
+
+web/node_modules/
+web/dist/
+counter.json
+
+# website
+web/node_modules/
+web/dist/
+counter.json
+*.tmp

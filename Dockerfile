@@ -21,7 +21,7 @@ COPY data/tokenizer/ data/tokenizer/
 COPY --from=web /web/dist web/dist
 
 # checkpoints are downloaded from your Hugging Face model repo when the server starts
-ENV FTG_HF_REPO=VatsalRoy/fill-the-gap \
+ENV FTG_HF_REPO=vatsal-roy-29/fill-the-gap \
     HF_HOME=/tmp/hf \
     FTG_COUNTER_FILE=/tmp/counter.json \
     FTG_THREADS=1

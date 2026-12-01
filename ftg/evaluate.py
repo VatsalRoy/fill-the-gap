@@ -71,6 +71,7 @@ def run_infill(args, device):
         items = items[: args.limit]
     model, cfg = load_model(args.ckpt, device)
     objective = args.objective or ("mdlm" if not cfg.causal else
+                                   "ar_spm" if "spm" in args.ckpt else
                                    "ar_fim" if "fim" in args.ckpt else "ar")
     dec = DECODERS[objective]
     os.makedirs(os.path.join(ROOT, "results/infill"), exist_ok=True)

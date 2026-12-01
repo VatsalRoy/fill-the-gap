@@ -1,0 +1,10 @@
+web/node_modules
+web/dist
+checkpoints
+data/processed
+data/*.npy
+data/*.jsonl
+results
+**/__pycache__
+.git
+*.zip

@@ -13,12 +13,13 @@ export const EX = [
       choices: ["return val", "self.val = val", "self.id = id_type"],
     },
     {
-      // line-0067: the clue is in the last line, which only the models that see the ending can use
-      label: "The missing table", type: "line", n: 7,
-      prefix: "def get_excel(folder):\n\n    ",
-      suffix: "\n    temp = pd.DataFrame()\n    relhum = pd.DataFrame()\n\n    return heat, temp, relhum",
-      gold: "heat = pd.DataFrame()",
-      choices: ["data = pd.read_excel(folder)", "heat = pd.DataFrame()", "temp = pd.DataFrame()"],
+      // line-0145: `value` is only used below the gap, so only the models that read the ending can name it.
+      // Checked on the live API: diffusion right at Careful and Fast, both others wrong.
+      label: "The missing value", type: "line", n: 6,
+      prefix: "def encoder(tokeniser):\n    ",
+      suffix: "\n\n    if value not in ('text', 'json'):\n        raise ValueError('\"%s\" is an invalid option' % value)\n    return value",
+      gold: "value = tokeniser()",
+      choices: ["return tokeniser.get()", "value = tokeniser()", "value = 'text'"],
     },
     {
       // line-0187: an honest loss - ChatGPT-style gets it, diffusion copies the line below

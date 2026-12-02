@@ -21,7 +21,7 @@ import random
 import torch
 
 from ftg.decode import infill_ar, infill_ar_fim_hybrid, infill_mdlm
-from server.main import ROOT, get_model, tok
+from server.main import ROOT, FillRequest, _fill, get_model, tok
 
 LABEL = {"line": ("Missing line", "line"), "expr": ("Missing expression", "expression"), "block": ("Missing block", "block")}
 
@@ -36,6 +36,26 @@ def readable(it, max_lines, max_width):
 
 def same(a, b):
     return " ".join(a.split()) == " ".join(b.split())
+
+
+def page_text(it):
+    """prefix / suffix / gold exactly as the page will send them to /api/fill."""
+    prefix, gold = it["prefix"], it["middle"]
+    if gold.startswith(" "):
+        prefix, gold = prefix + " ", gold[1:]
+    return prefix.lstrip("\n"), it["suffix"].rstrip(), gold.rstrip()
+
+
+def site_check(it):
+    """Run the puzzle through the same code path as the live page (text in, re-tokenized).
+    Token ids from the test file can differ from the page's re-tokenized text, so a win found
+    on the ids is not always a win on the page. Returns (ar_ok, fim_ok, mdlm_ok) per speed."""
+    prefix, suffix, gold = page_text(it)
+    out = {}
+    for steps in (None, 4, 1):
+        r = _fill(FillRequest(prefix=prefix, suffix=suffix, gold=gold, steps=steps))
+        out[steps] = (r["ar_ok"], r["fim_ok"], r["mdlm_ok"])
+    return out
 
 
 def as_puzzle(it, ar, fim, md):
@@ -91,7 +111,18 @@ def main():
 
     for cat, rows in found.items():
         print(f"\n// ===== {cat}: {len(rows)} found" + (f", showing {min(len(rows), args.show)}" if rows else ""))
-        for it, ar, fim, md in rows[: args.show]:
+        shown = 0
+        for it, ar, fim, md in rows:
+            if shown >= args.show:
+                break
+            chk = site_check(it)
+            careful = chk[None]
+            if cat == "DIFFUSION ONLY" and careful != (False, False, True):
+                print(f"// {it['id']}  skipped: on the page it gives {careful} (ChatGPT, Copilot, Diffusion), not a diffusion-only win")
+                continue
+            shown += 1
+            speeds = "  ".join(f"{'Careful' if k is None else 'Fast' if k == 4 else 'One shot'}: diffusion {'✓' if v[2] else '✗'}" for k, v in chk.items())
+            print(f"// page check  {speeds}")
             print(f"// {it['id']}  ChatGPT-style: {ar.strip()!r}  Copilot-style: {fim.strip()!r}  Diffusion: {md.strip()!r}")
             print(as_puzzle(it, ar, fim, md))
 

@@ -254,7 +254,9 @@ export default class App extends React.Component {
     const idle = s.t < 0 || !res, t = idle ? 0 : s.t;
     const tab = (on) => "min-height: 40px; padding: 0 16px; border-radius: 9px; border: none; font: 600 14px Urbanist, sans-serif; cursor: pointer; transition: background .25s, color .25s; " +
       (on ? "background: #CBEEF3; color: #04161A" : "background: transparent; color: #D1D5DB");
-    const stop = () => clearInterval(this.runT);
+    // stop the animation AND forget any request still in flight, so a late answer for the old
+    // puzzle / speed can never land on the new one
+    const stop = () => { clearInterval(this.runT); this.reqId = (this.reqId || 0) + 1; if (this.state.loading) this.setState({ loading: false }); };
     const examples = EX.map((e, i) => ({ label: e.label, sel: String(!own && i === s.ex), tabStyle: tab(!own && i === s.ex),
       pick: () => { stop(); this.setState({ own: false, ex: i, t: -1, res: null, guess: -1, err: "" }); } }));
     const modes = MODES.map((m, i) => ({ label: m.label, pick: () => { stop(); this.setState({ mode: i, t: -1, res: null }); },
@@ -305,7 +307,7 @@ export default class App extends React.Component {
         rowStyle: rowBase(fin && ok && done && hasKey) }, stat(label, kind)));
     });
     const guesses = own ? [] : ex.choices.map((c, i) => ({ text: c, on: String(i === s.guess),
-      pick: () => { stop(); this.setState({ guess: s.guess === i ? -1 : i, t: -1 }); },
+      pick: () => { clearInterval(this.runT); this.setState({ guess: s.guess === i ? -1 : i, t: -1 }); },
       style: "min-height: 42px; padding: 0 14px; border-radius: 10px; cursor: pointer; font: 500 14px 'JetBrains Mono', monospace; transition: all .2s; " +
         (i === s.guess ? "background: rgba(203,238,243,0.14); border: 1.5px solid #CBEEF3; color: #FFFFFF" : "background: transparent; border: 1px solid rgba(255,255,255,0.16); color: #D1D5DB") }));
     const vSpan = (txt, c) => ({ text: txt, style: "font-size: 14px; font-weight: 600; color: " + c });
@@ -318,7 +320,7 @@ export default class App extends React.Component {
     }
     const verdictStyle = done ? "display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 14px 22px; border-top: 1px solid rgba(122,199,79,0.25); background: rgba(122,199,79,0.06); animation: rise .4s ease-out" : "display: none";
     const animate = () => {
-      stop();
+      clearInterval(this.runT);
       if (this.calm) { this.setState({ t: total }); return; }
       this.setState({ t: 0 });
       this.runT = setInterval(() => {
@@ -333,12 +335,13 @@ export default class App extends React.Component {
       // same request as before (same puzzle and speed)? just replay the animation
       if (res && !own) { animate(); return; }
       if (own && !parts.ok) { this.setState({ err: parts.error }); return; }
+      const id = this.reqId;                               // stop() above gave this request a fresh id
       this.setState({ loading: true, err: "", t: -1, res: null });
       const body = own ? { prefix: parts.prefix, suffix: parts.suffix, n: Number(s.ownN), steps: md.steps }
         : { prefix: ex.prefix, suffix: ex.suffix, gold: ex.gold, steps: md.steps };
       fillGap(body)
-        .then((r) => { this.setState({ res: r, loading: false, runs: s.runs + 1 }); this.countOnce(); setTimeout(() => animate(), 30); })
-        .catch((e) => this.setState({ loading: false, err: e.message || "The models are waking up. Try again in a few seconds." }));
+        .then((r) => { if (id !== this.reqId) return; this.setState((p) => ({ res: r, loading: false, runs: p.runs + 1 })); this.countOnce(); setTimeout(() => { if (id === this.reqId) animate(); }, 30); })
+        .catch((e) => { if (id !== this.reqId) return; this.setState({ loading: false, err: e.message || "The models are waking up. Try again in a few seconds." }); });
     };
     const runLabel = s.loading ? "Asking the models…" : (idle ? "Fill the gap →" : (done ? "↻ Run again" : "Filling…"));
     const ownVals = { ownMode: own, notOwn: !own, ownCode: s.ownCode, ownN: s.ownN, fillErr: s.err, hasGuess: !own,

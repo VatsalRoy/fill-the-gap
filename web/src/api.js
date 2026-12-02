@@ -2,7 +2,13 @@
 const BASE = import.meta.env.VITE_API_BASE || "";
 
 async function call(path, options = {}) {
-  const res = await fetch(BASE + path, { headers: { "Content-Type": "application/json" }, ...options });
+  let res;
+  try {
+    res = await fetch(BASE + path, { headers: { "Content-Type": "application/json" }, ...options });
+  } catch (e) {
+    // network error, or the server crashed before it could answer ("Failed to fetch")
+    throw new Error("Could not reach the models. They may be waking up: try again in a few seconds.");
+  }
   if (!res.ok) {
     let msg = "Something went wrong (" + res.status + ").";
     try { msg = (await res.json()).detail || msg; } catch (e) {}

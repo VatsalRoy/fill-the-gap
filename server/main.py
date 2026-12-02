@@ -98,6 +98,10 @@ def _fill(req: FillRequest):
         raise HTTPException(400, "Send either gold or n.")
 
     p, s = tok.encode(prefix).ids, tok.encode(req.suffix).ids
+    if not p:
+        # gap at the very start of the code: the left-to-right models need at least one token to
+        # start from, so give them a line break (what sits before most code in the training files)
+        p = tok.encode("\n").ids
     room = MAX_CTX - n
     if len(p) + len(s) > room:                     # keep the code closest to the gap
         keep_s = min(len(s), room // 2)
@@ -109,10 +113,14 @@ def _fill(req: FillRequest):
             out = cache[key]
             cache.move_to_end(key)
         else:
-            with torch.inference_mode():
-                ar = infill_ar(get_model("ar"), p, s, n)[0]
-                fim = infill_ar_fim_hybrid(get_model("fim"), p, s, n)[0]
-                md, passes, trace = infill_mdlm(get_model("mdlm"), p, s, n, steps=req.steps)
+            try:
+                with torch.inference_mode():
+                    ar = infill_ar(get_model("ar"), p, s, n)[0]
+                    fim = infill_ar_fim_hybrid(get_model("fim"), p, s, n)[0]
+                    md, passes, trace = infill_mdlm(get_model("mdlm"), p, s, n, steps=req.steps)
+            except Exception as e:                 # an HTTPException keeps the CORS headers, a crash doesn't
+                print("fill failed:", repr(e), flush=True)
+                raise HTTPException(500, "The models could not fill this gap. Try moving <FILL> or changing the code.")
             out = (ar, fim, md, passes, trace["commit_step"])
             cache[key] = out
             if len(cache) > 256:

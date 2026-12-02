@@ -35,7 +35,7 @@ export default function Nav({ v }) {
             {LINKS.paper ? (
             <a className="navpaper" href={LINKS.paper} style={css("display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); color: #E5E7EB; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap")}>
               <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M8 13h8" /><path d="M8 17h5" /></svg>
-              {"Paper"}
+              
             </a>
             ) : null}
             <a className="navgh" href={LINKS.repo} aria-label="Source code on GitHub" style={css("display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; color: #E5E7EB; text-decoration: none")}>

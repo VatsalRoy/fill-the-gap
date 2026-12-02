@@ -170,7 +170,23 @@ A fair question is whether the baselines were just set up badly. I tried the mos
 
 Both helped a little. Neither came close to diffusion's 8.7%.
 
-<!-- SEEDS: add the 3-seed table here (python -m ftg.seeds ...) -->
+### Does it hold across training runs?
+
+Training involves randomness: the starting weights and the order the data is shown. One lucky run could explain a result, so I trained **every model three times** with different random seeds (`notebooks/phase6b_seeds.ipynb`, summarized by `python -m ftg.seeds`):
+
+| model | exact match (3 seeds) | per seed | parses | edit sim. | best val. error |
+|---|---|---|---|---|---|
+| **Diffusion (MDLM)** | **8.7% ± 0.3** | 8.7 · 9.0 · 8.3 | **72.1% ± 2.1** | **0.451** | 4.54 (epoch 128) |
+| ChatGPT-style (AR) | 3.4% ± 0.3 | 3.7 · 3.5 · 3.2 | 33.4% ± 2.5 | 0.358 | 4.12 (epoch 4) |
+| Copilot-style (FIM) | 3.0% ± 0.3 | 3.3 · 3.0 · 2.7 | 24.5% ± 2.3 | 0.343 | 4.11 (epoch 4) |
+
+(± is the standard deviation across seeds.)
+
+- **Diffusion's worst seed (8.3%) beats the other models' best seed (3.7%) by more than 2×.**
+- **The memorization pattern repeats every time:** each AR and FIM run peaks at epoch 4; each diffusion run is still improving at epoch 128.
+- All four new paired comparisons are significant on their own (diffusion's lead: +5.2 to +6.0 points).
+
+If anything, seed 0, which the rest of this page uses, was the *best* run for AR and FIM, so the headline "about twice as good" is conservative: averaged over seeds it is 2.6× AR and 2.9× FIM.
 
 ### A published result that did *not* hold here
 
@@ -188,13 +204,15 @@ A recent paper reports that sudden **spikes in a diffusion model's uncertainty**
 
 If that range stays above zero, luck is a very unlikely explanation. **Every diffusion comparison stays well above zero**; the best baseline is still 2.3–6.3 points behind. The dropout gain over plain AR (+0.7) does cross zero, so that improvement could be luck.
 
+The bootstrap covers luck in *which test gaps* were drawn. Luck in *training* is covered by the three-seed repeat [above](#does-it-hold-across-training-runs): the result held in every run.
+
 ## 9. What this can and can't tell you
 
 | ✅ it shows | ❌ it doesn't show |
 |---|---|
 | Under identical conditions, masked diffusion filled hidden code about twice as often as AR and FIM, including improved versions of both | that ChatGPT, Copilot or Gemini Diffusion themselves would rank the same way |
 | On a small, repeated dataset, AR and FIM begin memorizing after ~4 passes while diffusion keeps improving | that diffusion is faster in real seconds, not just in steps |
-| The lead survives a paired bootstrap | that it holds for bigger models, more data or other languages |
+| The lead survives a paired bootstrap and three independent training runs per model | that it holds for bigger models, more data or other languages |
 
 <details>
 <summary><b>Are these ChatGPT, Copilot or Gemini Diffusion?</b></summary>

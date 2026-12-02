@@ -1,0 +1,16 @@
+web/node_modules
+web/dist
+checkpoints
+data/processed
+data/*.npy
+data/*.jsonl
+results
+**/__pycache__
+.git
+*.zip
+
+# gcloud: also skip local-only folders
+.venv
+notebooks
+tests
+*.pt

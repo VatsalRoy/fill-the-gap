@@ -55,6 +55,7 @@ Each file is that method's **best checkpoint** by validation loss. AR and AR-FIM
 - The gaps are 200 single lines, 200 expressions and 200 blocks of 2–5 lines, from repositories none of the models saw in training.
 - MDLM's lead is significant in a paired bootstrap (+5.0 points over AR, 95% CI +3.0 to +7.0).
 - It held against two improved baselines: AR with dropout reached 4.3%, and AR-FIM trained on the SPM layout reached 3.8%.
+- **It held across 3 training seeds per model:** MDLM 8.7% ± 0.3, AR 3.4% ± 0.3, AR-FIM 3.0% ± 0.3 exact match. MDLM's worst seed (8.3%) beats the others' best (3.7%). The files here are the seed-0 runs.
 - Every model is told the gap length.
 
 **Why the epochs differ:** on this small dataset, AR and AR-FIM reach their best validation loss after 4 passes and then start memorizing (AR: 4.12 → 8.25 bits/token by epoch 128). MDLM sees each snippet with a different random mask every pass and was still improving at epoch 128 (4.54).

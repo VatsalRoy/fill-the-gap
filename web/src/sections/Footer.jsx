@@ -113,13 +113,13 @@ export default function Footer({ v }) {
                 {LINKS.paper ? (
                 <a className="flink" href={LINKS.paper} style={css("display: flex; flex-direction: column; gap: 2px; color: #E5E7EB; text-decoration: none")}>
                   <span>
-                    {"Research paper "}
+                    {"Research Paper"}
                     <span aria-hidden="true" className="farrow">
                       {"\u2197"}
                     </span>
                   </span>
                   <span style={css("font-size: 13px; color: #6B7280")}>
-                    {"IEEE format, PDF"}
+                    {"Read full report"}
                   </span>
                 </a>
                 ) : null}

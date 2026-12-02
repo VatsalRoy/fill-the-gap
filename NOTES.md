@@ -176,13 +176,15 @@ signal; the published effect (large multimodal MDLMs) may need a model that is m
 right; spikes may only become informative once a model is good enough.
 
 ## Results — Phase 6 part 1 (paired bootstrap, 600 items, 10k resamples)
+
 - MDLM e128 vs AR e4: EM +5.0 pts [+3.0, +7.0]; parses +39 pts [+34, +44]; edit +0.095 [+0.076, +0.114].
 - MDLM e128 vs AR-FIM hybrid e4: EM +5.3 [+3.5, +7.2]; parses +44 [+39, +48]; edit +0.103 [+0.085, +0.122].
 - All CIs exclude 0 for every gap type and metric, except block EM (0 for all models).
 - H2 final (seed 0): MDLM > AR (confirmed); MDLM ≈ AR-FIM (WRONG — MDLM clearly better);
-  AR-FIM better on single lines (WRONG — MDLM 13.5% vs 4.0%).
+AR-FIM better on single lines (WRONG — MDLM 13.5% vs 4.0%).
 
 ## Results — steps sweep (Plot 3, MDLM e128)
+
 | steps S | passes/gap | EM    | parses |
 |---------|-----------:|------:|-------:|
 | 1       | 1.0        | 6.3%  | 26%    |
@@ -190,7 +192,130 @@ right; spikes may only become informative once a model is good enough.
 | 4       | 3.8        | 8.2%  | 46%    |
 | 8       | 6.9        | 8.7%  | 57%    |
 | n       | 18.7       | 8.7%  | 70%    |
+
 - One pass beats AR's ~19 passes on EM (6.3% vs 3.7%). S=4 keeps ~95% of EM with 5x fewer passes.
 - Fewer steps hurt syntax far more than EM: tokens committed together can't see each other.
 - Caveat: my AR decoder has no KV cache; with one, AR passes are much cheaper, so
-  "fewer passes" ≠ proportional wall-clock speedup.
+"fewer passes" ≠ proportional wall-clock speedup.
+
+## Phase 6b: Can the baselines be fixed? (dropout + SPM)
+
+**Question.** Is diffusion only winning because the two left-to-right models were set up badly? I tried the most obvious fix for each one:
+
+| Run          | What changed                                                                               | Why                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ar_drop0.1` | ChatGPT-style (AR) with residual dropout 0.1, 64 epochs                                    | AR peaked at epoch 4 and then memorized. Does regularization delay that and help infilling?                                                        |
+| `ar_spm`     | Copilot-style trained on the SPM layout `<PRE><SUF> suffix <MID> prefix middle`, 32 epochs | The PSM model fumbled the first token of the gap. In SPM the prefix sits right before the middle, so the first gap token follows straight from it. |
+
+Everything else is the same as the main runs: same data (5M tokens), same model size, constant LR 1e-3 after warmup, Kaggle T4.
+
+### Training curves (val bits/token, lower is better)
+
+| Epoch | AR (original) | AR + dropout 0.1 | AR-SPM          |
+| ----- | ------------- | ---------------- | --------------- |
+| 4     | **4.118**     | 4.091            | **4.111**       |
+| 8     | 4.352         | **4.022**        | 4.245           |
+| 16    | 5.285         | 4.231            | 5.001           |
+| 32    | 6.737         | 4.533            | 6.261           |
+| 64    | 7.769         | 4.826            | (stopped at 32) |
+
+- Dropout moves the best epoch from 4 to 8, improves the best val by ~0.1 bits, and slows memorization a lot (7.77 → 4.83 at epoch 64). It still overfits after epoch 8, just slowly.
+- SPM peaks at epoch 4 like the others, then overfits faster than plain AR.
+
+### Infilling (600 test gaps)
+
+| Run                                              | Exact match | Edit sim  | Parses    |
+| ------------------------------------------------ | ----------- | --------- | --------- |
+| **MDLM e128**                                    | **8.7%**    | **0.448** | **69.7%** |
+| AR + dropout, `best.pt` (epoch 8, chosen by val) | 4.3%        | 0.373     | 34.7%     |
+| AR-SPM, `best.pt` (epoch 4)                      | 3.8%        | 0.369     | 29.8%     |
+| AR e004 (original)                               | 3.7%        | 0.353     | 30.7%     |
+| AR-FIM (PSM) hybrid e004                         | 3.3%        | 0.344     | 26.2%     |
+
+Per epoch, for the record (exact match): dropout 3.5% (e4), 4.2% (e16), 4.5% (e32), 3.8% (e64). SPM 3.8% (e4), 2.2% (e16), 3.7% (e32). I report `best.pt` (chosen by validation loss), NOT dropout e32 (4.5%), because e32 was picked by looking at the test set.
+
+### Paired bootstrap (600 items, 10,000 resamples, 95% CI)
+
+| A vs B                | Exact match diff        | Parses diff            | Edit sim diff             |
+| --------------------- | ----------------------- | ---------------------- | ------------------------- |
+| MDLM vs AR + dropout  | **+4.3** [+2.3, +6.3] * | +35.0 [+30.5, +39.7] * | +0.075 [+0.056, +0.094] * |
+| MDLM vs AR-SPM        | **+4.8** [+2.8, +6.8] * | +39.8 [+35.2, +44.5] * | +0.078 [+0.060, +0.097] * |
+| MDLM vs AR            | +5.0 [+3.0, +7.0] *     | +39.0 [+34.3, +43.7] * | +0.095 [+0.076, +0.114] * |
+| MDLM vs AR-FIM hybrid | +5.3 [+3.5, +7.2] *     | +43.5 [+38.8, +48.2] * | +0.103 [+0.085, +0.122] * |
+| AR + dropout vs AR    | +0.7 [−0.8, +2.2]       | +4.0 [−0.3, +8.3]      | +0.020 [+0.005, +0.035] * |
+
+(points; * = CI excludes 0)
+
+### What I take from it
+
+1. **Diffusion's lead survives both fixes.** It beats every variant on all three metrics, and no CI comes close to 0.
+2. **Dropout is a real but small help for AR.** It clearly delays memorization, but the exact-match gain (3.7 → 4.3%) is within noise; only edit similarity improves significantly, and only slightly.
+3. **SPM fixes part of the Copilot-style problem.** 3.3 → 3.8% brings it level with plain AR, but not close to diffusion. So the first-token issue was real but was not the main reason it lost.
+4. **Val loss ≠ infilling skill.** For dropout, val loss is best at epoch 8 but exact match is highest at epoch 32. Worth one sentence in the write-up.
+
+### Claims to update
+
+- "More than twice as good" → **"about twice as many gaps exactly right, even against improved versions of the others"**. Against the strongest baseline it is 8.7 vs 4.3%: almost exactly 2×, not more.
+- New result: *stronger baselines didn't close the gap.*
+- Limitations: "Did you try to make the others better?" → yes, dropout + SPM, neither closed more than a fraction of the gap. Still tiny models / 5M tokens; more tuning could narrow it.
+
+### Gotcha I hit
+
+`ftg/evaluate.py` guessed the decoder from the checkpoint path and only knew about `fim`, so `checkpoints/ar_spm/...` was silently decoded as plain AR (the summary line said `(ar, ...)`). Fixed by adding `"ar_spm" if "spm" in args.ckpt` to the guess. For safety I also passed `--objective ar_spm` explicitly, and removed the wrong `spm_` rows from `results/infill_summary.csv`. **Lesson:** always check that the objective printed in the summary line matches the run.
+
+## Phase 6c: Repeat runs (seeds 1 and 2)
+
+**Question.** Was seed 0 a lucky run? The paired bootstrap covers *which test gaps* were drawn, not *training* randomness (initial weights + data order). So every model was retrained twice more, changing only `--seed`.
+
+**Setup.** `notebooks/phase6b_seeds.ipynb` on Kaggle (T4 x2, ~2.5 h, both GPUs in parallel). Same data files as seed 0 (uploaded as a private Kaggle dataset, so the tokenizer and the 600 test gaps are identical), same hyperparameters, same best epochs: AR / FIM at epoch 4, MDLM at epoch 128. FIM is decoded with `ar_fim_hybrid`, as for seed 0.
+
+### Infilling (600 test gaps), mean ± std over 3 seeds
+
+| model | exact match | per seed (0 · 1 · 2) | parses | edit sim |
+|---|---|---|---|---|
+| **MDLM** | **8.7% ± 0.3** | 8.7 · 9.0 · 8.3 | **72.1% ± 2.1** | **0.451 ± 0.004** |
+| AR | 3.4% ± 0.3 | 3.7 · 3.5 · 3.2 | 33.4% ± 2.5 | 0.358 ± 0.006 |
+| FIM (hybrid) | 3.0% ± 0.3 | 3.3 · 3.0 · 2.7 | 24.5% ± 2.3 | 0.343 ± 0.002 |
+
+### Per-seed paired bootstrap (10,000 resamples, exact match, points)
+
+| comparison | diff | 95% CI |
+|---|---|---|
+| mdlm_s1 vs ar_s1 | +5.5 | [+3.3, +7.8] * |
+| mdlm_s1 vs fim_s1 | +6.0 | [+4.0, +8.2] * |
+| mdlm_s2 vs ar_s2 | +5.2 | [+3.2, +7.2] * |
+| mdlm_s2 vs fim_s2 | +5.7 | [+3.8, +7.7] * |
+
+Parse rate and edit similarity are significant in all four comparisons too (parses +38 to +52 points; edit sim +0.091 to +0.112).
+
+### Training curves (val bits/token)
+
+| run | epoch 4 | epoch 16 | epoch 128 | best |
+|---|---|---|---|---|
+| AR s1 / s2 | 4.122 / 4.116 | 5.263 / 5.279 | (stopped at 16) | epoch 4 |
+| FIM s1 / s2 | 4.115 / 4.116 | 4.990 / 4.969 | (stopped at 16) | epoch 4 |
+| MDLM s1 / s2 | 6.528 / 6.507 | 5.064 / 5.134 | **4.556 / 4.530** | epoch 128 |
+
+### What I take from it
+
+1. **The result is not a lucky seed.** MDLM's *worst* seed (8.3%) beats the *best* seed of AR or FIM (3.7%) by more than 2×. The between-method gap (~5 points) is ~17× the seed std (0.3).
+2. **The learning dynamics replicate exactly.** Every AR and FIM run peaks at epoch 4 (4.12 ± 0.003 BPT) and then overfits; both new MDLM runs are still at their lowest at epoch 128.
+3. **Seed 0 was the best run for AR and FIM**, so the single-seed numbers used elsewhere are, if anything, conservative. Averaged over seeds: MDLM / AR = 2.6×, MDLM / FIM = 2.9×.
+4. The dropout and SPM ablations (Phase 6b) are still single-seed; worth noting in limitations.
+
+### Updated everywhere
+- README: new "Does it hold across training runs?" table; limitation bullet updated.
+- Paper: new §"Variance across training seeds" + Table; abstract, contributions, limitations and conclusion updated.
+- Model card: one line with the 3-seed numbers.
+- Site: Limitations FAQ "Would this hold…" now cites the 3-seed range.
+- Caught and fixed: parse-rate typos in the README/paper table (AR 33.4, FIM ±2.3) and "six" → "four" new comparisons.
+
+### Commands
+```bash
+# on Kaggle: notebooks/phase6b_seeds.ipynb (Save & Run All)
+# on the Mac, after downloading results:
+grep -E "^(ar_s|fim_s|mdlm_s)[12]," ~/Downloads/infill_summary.csv >> results/infill_summary.csv
+python -m ftg.seeds --group "ChatGPT-style (AR)" ar_e004 ar_s1 ar_s2 \
+                    --group "Copilot-style (FIM)" ar_fim_hybrid_e004 fim_s1 fim_s2 \
+                    --group "Diffusion (MDLM)" mdlm_e128 mdlm_s1 mdlm_s2
+```

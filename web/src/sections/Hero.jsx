@@ -2,6 +2,7 @@
 // Generated from the approved design (Main.dc.html). Values come from App.renderVals() as `v`.
 import React from "react";
 import { css } from "../css.js";
+import { LINKS } from "../config.js";
 
 export default function Hero({ v }) {
   return (
@@ -50,6 +51,12 @@ export default function Hero({ v }) {
                 {"How it works"}
               </a>
             </div>
+            {LINKS.paper ? (
+            <a className="rise" href={LINKS.paper} style={css("display: inline-flex; align-items: center; gap: 8px; margin-top: -8px; color: #CBEEF3; font-size: 15px; font-weight: 500; text-decoration: none; animation-delay: .28s")}>
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M8 13h8" /><path d="M8 17h5" /></svg>
+              {"Read the research paper (IEEE format, PDF) \u2192"}
+            </a>
+            ) : null}
           </div>
           {/* teaser: one gap, three answers */}
           <div className="rise" style={css("width: 100%; max-width: 960px; border: 1px solid rgba(255,255,255,0.1); border-radius: 22px; background: rgba(5,8,12,0.82); overflow: hidden; box-shadow: 0 40px 120px -40px rgba(45,225,252,0.25); animation-delay: .3s")}>

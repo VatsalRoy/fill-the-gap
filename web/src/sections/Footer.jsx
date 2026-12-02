@@ -110,6 +110,19 @@ export default function Footer({ v }) {
                     {"GitHub"}
                   </span>
                 </a>
+                {LINKS.paper ? (
+                <a className="flink" href={LINKS.paper} style={css("display: flex; flex-direction: column; gap: 2px; color: #E5E7EB; text-decoration: none")}>
+                  <span>
+                    {"Research paper "}
+                    <span aria-hidden="true" className="farrow">
+                      {"\u2197"}
+                    </span>
+                  </span>
+                  <span style={css("font-size: 13px; color: #6B7280")}>
+                    {"IEEE format, PDF"}
+                  </span>
+                </a>
+                ) : null}
                 {LINKS.weights ? (
                 <a className="flink" href={LINKS.weights} style={css("display: flex; flex-direction: column; gap: 2px; color: #E5E7EB; text-decoration: none")}>
                   <span>

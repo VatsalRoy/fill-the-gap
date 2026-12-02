@@ -28,3 +28,5 @@ section[id]{scroll-margin-top:84px}
 @media (max-width: 640px){.ftgcode{font-size:13.5px!important}.ftggut{width:76px!important}.ftgchip{width:68px!important;margin-right:8px!important}.ftgword{display:none}.howcode{font-size:12.5px!important}.hgut{width:44px!important;margin-right:8px!important;padding-right:6px!important}.dbr{display:none}.hans{padding:12px 18px!important;gap:4px!important}.hero-code{font-size:13.5px!important;padding:18px 16px!important}.howcode{font-size:12.5px!important}.hgut{width:44px!important;margin-right:8px!important;padding-right:6px!important}.code{font-size:14px!important;white-space:pre!important;overflow-x:auto}.chartbox svg{min-width:600px}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 textarea:focus,input:focus,button:focus-visible,a:focus-visible{outline:2px solid #2DE1FC;outline-offset:2px}
+.navpaper:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.3)!important}
+@media (max-width: 560px){.navpaper{display:none!important}}

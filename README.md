@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://fill-the-gap-roan.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-try%20it-7AC74F?style=for-the-badge&labelColor=05080C"></a>
   <a href="https://huggingface.co/vatsal-roy-29/fill-the-gap"><img alt="Model weights" src="https://img.shields.io/badge/weights-hugging%20face-2DE1FC?style=for-the-badge&labelColor=05080C"></a>
+  <a href="paper/fill_the_gap.pdf"><img alt="Research paper" src="https://img.shields.io/badge/paper-IEEE%20PDF-F5C542?style=for-the-badge&labelColor=05080C"></a>
   <a href="notes.md"><img alt="Lab notebook" src="https://img.shields.io/badge/lab%20notebook-notes.md-EF476F?style=for-the-badge&labelColor=05080C"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-CBEEF3?style=for-the-badge&labelColor=05080C"></a>
 </p>
@@ -12,6 +13,8 @@
 > **In one sentence:** I trained three small code models from scratch, the way ChatGPT, GitHub Copilot and Gemini Diffusion learn to write, on identical data, and the diffusion model filled **about twice as many hidden gaps exactly right** (8.7% vs 3.7–4.3%), while the other two started memorizing after just 4 passes over the data.
 
 The [live demo](https://fill-the-gap-roan.vercel.app) lets you race the three models. This page explains **how the experiment works, why it's fair, and what the results do and don't mean.**
+
+> 📄 **Prefer the formal version?** The full write-up is a research paper in IEEE conference format, with the method, every experiment, statistics and references: **[read the paper (PDF)](paper/fill_the_gap.pdf)** · [LaTeX source](paper/fill_the_gap.tex).
 
 **Contents**
 1. [The question](#1-the-question)
@@ -25,6 +28,7 @@ The [live demo](https://fill-the-gap-roan.vercel.app) lets you race the three mo
 9. [What this can and can't tell you](#9-what-this-can-and-cant-tell-you)
 10. [Glossary](#10-glossary)
 11. [Reproduce it](#11-reproduce-it)
+12. [Paper and citation](#12-paper-and-citation)
 
 ---
 
@@ -289,6 +293,26 @@ notes.md     the full lab notebook
 ```
 
 </details>
+
+## 12. Paper and citation
+
+The research paper covers everything on this page in more depth: the experimental design, all results with confidence intervals, the FIM first-token analysis, the uncertainty-spike replication, limitations and related work.
+
+- **PDF:** [paper/fill_the_gap.pdf](paper/fill_the_gap.pdf)
+- **LaTeX source** (IEEE `IEEEtran` class, compiles as-is on Overleaf): [paper/fill_the_gap.tex](paper/fill_the_gap.tex)
+
+If you use this code, data split or checkpoints, please cite:
+
+```bibtex
+@misc{roy2026fillthegap,
+  title  = {Fill the Gap: A Controlled Comparison of Autoregressive, Fill-in-the-Middle,
+            and Masked Diffusion Language Models for Code Infilling Under Data Constraints},
+  author = {Roy, Vatsal},
+  year   = {2026},
+  howpublished = {\url{https://github.com/VatsalRoy/fill-the-gap}},
+  note   = {Code, checkpoints and demo: https://fill-the-gap-roan.vercel.app}
+}
+```
 
 <p align="center"><a href="https://fill-the-gap-roan.vercel.app"><img src="docs/assets/footer.svg" alt="Your turn. Hide some code. See who fills it." width="100%"></a></p>
 

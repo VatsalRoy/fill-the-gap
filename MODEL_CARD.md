@@ -22,7 +22,8 @@ pipeline_tag: text-generation
 
 <p align="center">
   <a href="https://fill-the-gap-roan.vercel.app"><b>▶ Live demo</b></a> ·
-  <a href="https://github.com/VatsalRoy/fill-the-gap"><b>Code &amp; full write-up on GitHub</b></a>
+  <a href="https://github.com/VatsalRoy/fill-the-gap"><b>Code on GitHub</b></a> ·
+  <a href="https://github.com/VatsalRoy/fill-the-gap/blob/main/paper/fill_the_gap.pdf"><b>📄 Research paper (PDF)</b></a>
 </p>
 
 # fill the gap: three tiny code-infilling models
@@ -105,6 +106,23 @@ print(tok.decode(ids))                   # -> " self.val = val"
 - **Every model is told the true gap length,** which a real autocomplete tool would not know.
 - **MDLM's bits per token is an upper bound** (ELBO); infilling accuracy is exact for all three.
 - **Trained on public GitHub code,** which may contain bugs, insecure patterns or licensed snippets. Don't use the outputs as-is.
+
+## Paper
+
+Full details (design, all experiments, bootstrap intervals, the FIM first-token analysis and limitations) are in the paper: **[Fill the Gap (IEEE format, PDF)](https://github.com/VatsalRoy/fill-the-gap/blob/main/paper/fill_the_gap.pdf)**.
+
+## Citation
+
+```bibtex
+@misc{roy2026fillthegap,
+  title  = {Fill the Gap: A Controlled Comparison of Autoregressive, Fill-in-the-Middle,
+            and Masked Diffusion Language Models for Code Infilling Under Data Constraints},
+  author = {Roy, Vatsal},
+  year   = {2026},
+  howpublished = {\url{https://github.com/VatsalRoy/fill-the-gap}},
+  note   = {Code, checkpoints and demo: https://fill-the-gap-roan.vercel.app}
+}
+```
 
 ## References
 

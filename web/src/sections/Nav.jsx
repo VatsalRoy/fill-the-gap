@@ -32,6 +32,12 @@ export default function Nav({ v }) {
             ))}
           </div>
           <div style={css("display: flex; align-items: center; gap: 6px; flex-shrink: 0")}>
+            {LINKS.paper ? (
+            <a className="navpaper" href={LINKS.paper} style={css("display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.14); color: #E5E7EB; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap")}>
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M8 13h8" /><path d="M8 17h5" /></svg>
+              {"Paper"}
+            </a>
+            ) : null}
             <a className="navgh" href={LINKS.repo} aria-label="Source code on GitHub" style={css("display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; color: #E5E7EB; text-decoration: none")}>
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" />
@@ -70,6 +76,12 @@ export default function Nav({ v }) {
                 </svg>
                 {" Source code"}
               </a>
+              {LINKS.paper ? (
+              <a href={LINKS.paper} style={css("display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 14px; color: #D1D5DB; text-decoration: none; font-size: 16px; font-weight: 500")}>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="M8 13h8" /><path d="M8 17h5" /></svg>
+                {" Research paper"}
+              </a>
+              ) : null}
             </div>
           </>
         ) : null}
